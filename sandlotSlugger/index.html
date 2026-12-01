@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandlot Slugger</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚾%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101826;--shell:#b9c3d6;--shell-d:#8d99b2;--bezel:#3a4259;--btn:#b3342b;--c3:#9bbc0f}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Press Start 2P",monospace;padding:16px}
+.shell{width:min(96vw,404px);background:var(--shell);border-radius:14px 14px 64px 14px;padding:20px 20px 30px;box-shadow:inset -4px -4px 0 var(--shell-d),inset 3px 3px 0 #dbe2ee,0 20px 40px rgba(0,0,0,.5)}
+.bezel{background:var(--bezel);border-radius:10px 10px 34px 10px;padding:16px 22px 18px;position:relative}
+.led{position:absolute;left:7px;top:46%;width:6px;height:6px;border-radius:50%;background:#e0482f;box-shadow:0 0 6px #e0482f}
+canvas{display:block;width:100%;aspect-ratio:160/144;image-rendering:pixelated;background:var(--c3);touch-action:none}
+.brand{font-size:11px;letter-spacing:.12em;color:#25345c;margin:14px 0 0 6px}
+.pad{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 0}
+.dpad{position:relative;width:78px;height:78px}
+.dpad button,.dpad i{position:absolute;width:26px;height:26px;background:#2b3040;border:0;padding:0}
+.dpad button{cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 0 #171a24}
+.dpad button:active{background:#454d63}
+.dpad button:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.dpad [data-k=u]{left:26px;top:0;border-radius:4px 4px 0 0}.dpad [data-k=d]{left:26px;top:52px;border-radius:0 0 4px 4px}
+.dpad [data-k=l]{left:0;top:26px;border-radius:4px 0 0 4px}.dpad [data-k=r]{left:52px;top:26px;border-radius:0 4px 4px 0}
+.dpad i{left:26px;top:26px}
+.ab{display:flex;gap:14px;transform:rotate(-24deg);margin-right:6px}
+.ab button{width:46px;height:46px;border-radius:50%;border:0;background:var(--btn);color:#f3cdc9;font:inherit;font-size:10px;box-shadow:0 3px 0 #70160f,inset 0 2px 0 #d9665d;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ab button:active{transform:translateY(2px);box-shadow:0 1px 0 #70160f,inset 0 2px 0 #d9665d}
+.ab button:focus-visible,.ss button:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+.ss{display:flex;justify-content:center;gap:26px;margin-top:20px}
+.ss button{background:none;border:0;font:inherit;font-size:6px;color:#25345c;cursor:pointer;padding:0}
+.ss button::before{content:"";display:block;width:34px;height:8px;border-radius:5px;background:#7c88a3;margin:0 auto 5px;transform:rotate(-24deg)}
+.hint{font-size:8px;line-height:1.9;color:#8d9bbd;margin:18px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="bezel"><span class="led"></span><canvas id="c" role="img" aria-label="Sandlot Slugger baseball game screen"></canvas></div>
+  <div class="brand">SANDLOT SLUGGER</div>
+  <div class="pad">
+    <div class="dpad"><button data-k="u" aria-label="Up"></button><button data-k="l" aria-label="Move bat left"></button><i></i><button data-k="r" aria-label="Move bat right"></button><button data-k="d" aria-label="Down"></button></div>
+    <div class="ab"><button data-k="b" aria-label="B: swing">B</button><button data-k="a" aria-label="A: swing">A</button></div>
+  </div>
+  <div class="ss"><button id="sel" aria-label="Toggle sound" aria-pressed="false">SELECT</button><button data-k="a" aria-label="Start">START</button></div>
+</main>
+<p class="hint">LEFT / RIGHT = MOVE BAT &nbsp; Z / SPACE = SWING<br>M OR SELECT = SOUND</p>
+
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=160,H=144;cv.width=W;cv.height=H;
+const C=['#0f380f','#306230','#8bac0f','#9bbc0f'];
+const FONT='"Press Start 2P",monospace';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,p)=>a+(b-a)*p;
+const TOTAL=3;
+
+let t=0,timer=0,state='title',muted=false,sndT=0,toast='',toastT=0;
+let inn=1,outs=0,balls=0,strikes=0,score=0,hr=0,bs=[0,0,0],hi=0,newBest=false;
+let batU=0,held={l:0,r:0},P=null,z=0,swung=false,swT=-1,wait=1,res=['',''],fl=null;
+try{hi=+localStorage.getItem('slugger-hi')||0}catch(e){}
+
+/* ---------- sound ---------- */
+let ac=null;
+function beep(f,d=.08,type='square',v=.05,slide=0){
+  if(muted)return;
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),n=ac.createGain(),s=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,s);
+    if(slide)o.frequency.linearRampToValueAtTime(f+slide,s+d);
+    n.gain.setValueAtTime(v,s);n.gain.linearRampToValueAtTime(0,s+d);
+    o.connect(n);n.connect(ac.destination);o.start();o.stop(s+d);
+  }catch(e){}
+}
+const jingle=a=>a.forEach((f,i)=>setTimeout(()=>beep(f,.13),i*110));
+function toggleMute(){muted=!muted;sndT=1.5;document.getElementById('sel').setAttribute('aria-pressed',muted);if(!muted)beep(660,.1)}
+
+/* ---------- game logic ---------- */
+function go(s){state=s;timer=0}
+function reset(){inn=1;outs=0;balls=0;strikes=0;score=0;hr=0;bs=[0,0,0];batU=0;wait=1.2;go('ready')}
+function adv(n){
+  let nb=[0,0,0],r=0;
+  for(let i=0;i<3;i++)if(bs[i]){if(i+n>=3)r++;else nb[i+n]=1}
+  if(n>=4)r++;else nb[n-1]=1;
+  bs=nb;score+=r;return r;
+}
+function walk(){if(bs[0]){if(bs[1]){if(bs[2])score++;bs[2]=1}bs[1]=1}bs[0]=1}
+function setup(){
+  const r=Math.random(),type=r<.5?0:r<.75?1:2,inz=Math.random()<.65;
+  const ux=inz?(Math.random()-.5)*1.1:(Math.random()<.5?-1:1)*(.65+Math.random()*.45);
+  const hy=inz?(Math.random()-.5)*18:(Math.random()-.5)*28;
+  P={type,T:[.85,1.15,1.5][type]*(1-.06*(inn-1)),ux,hy,cv:type===1?(Math.random()<.5?-1:1)*(.6+Math.random()*.4):0};
+  P.in=Math.abs(ux)<.6&&Math.abs(hy)<10;
+  z=0;swung=false;
+}
+const ballPos=zz=>({x:80+P.ux*34*zz+P.cv*24*Math.sin(Math.PI*zz),y:70+(104+P.hy-70)*zz});
+function strike(txt){
+  strikes++;beep(160,.12);
+  if(strikes>=3){outs++;balls=strikes=0;res=['STRIKE THREE!',outs>=3?'THREE OUTS':'OUT '+outs]}
+  else res=[txt,'COUNT '+balls+'-'+strikes];
+  go('result');
+}
+function ball(){
+  balls++;beep(420,.08);
+  if(balls>=4){walk();balls=strikes=0;res=['WALK!','TAKE YOUR BASE'];jingle([440,523])}
+  else res=['BALL','COUNT '+balls+'-'+strikes];
+  go('result');
+}
+function swing(){
+  swung=true;swT=0;
+  const off=(z-1)*P.T,bp=ballPos(Math.min(z,1.1)),ax=Math.abs(bp.x-(80+batU*34));
+  const ts=1-Math.abs(off)/.24,as=1-ax/18;
+  if(ts<=0||as<=0)return strike('SWING & MISS');
+  let s=ts*.6+as*.4;if(!P.in)s*=.7;
+  const d=clamp(off/.12,-1,1),tx=80+d*52;
+  let o,f;
+  if(s>.78){o={name:'HOME RUN!',n:4};f={tx,ty:20,arc:50,d:1.5}}
+  else if(s>.6){o={name:'DOUBLE!',n:2};f={tx,ty:36,arc:40,d:1.2}}
+  else if(s>.42){o={name:'SINGLE!',n:1};f={tx,ty:62,arc:20,d:1}}
+  else if(s>.25){
+    if(Math.random()<.4){o={name:'SINGLE!',n:1};f={tx,ty:64,arc:8,d:1}}
+    else{const fly=Math.random()<.5;o={name:fly?'FLY OUT':'GROUNDOUT',out:1};f={tx:80+d*30,ty:fly?50:70,arc:fly?34:6,d:1}}
+  }else{o={name:'FOUL',foul:1};f={tx:d>=0?152:8,ty:70,arc:40,d:1}}
+  fl={...f,o};go('flight');
+  beep(1400,.03,'square',.07);setTimeout(()=>beep(200,.12,'sawtooth',.06),20);
+}
+function endHit(){
+  const o=fl.o;
+  if(o.foul){if(strikes<2)strikes++;res=['FOUL BALL!','COUNT '+balls+'-'+strikes];beep(300,.1)}
+  else if(o.out){outs++;balls=strikes=0;res=[o.name,outs>=3?'THREE OUTS':'OUT '+outs];beep(200,.2,'triangle')}
+  else{
+    const r=adv(o.n);balls=strikes=0;if(o.n===4)hr++;
+    res=[o.name,r?'+'+r+(r>1?' RUNS':' RUN'):''];
+    jingle(o.n===4?[523,659,784,1047]:[523,659]);
+  }
+  go('result');
+}
+function next(){
+  if(outs>=3){
+    inn++;outs=0;bs=[0,0,0];balls=strikes=0;
+    if(inn>TOTAL)return finish();
+    toast='INNING '+inn;toastT=1.5;
+  }
+  wait=.9+Math.random()*.9;go('ready');
+}
+function finish(){
+  newBest=score>hi;
+  if(newBest){hi=score;try{localStorage.setItem('slugger-hi',hi)}catch(e){}}
+  go('over');jingle([392,523,659,784]);
+}
+function key(k){
+  if(k==='b')k='a';
+  if(k!=='a')return;
+  if(state==='title'){reset();beep(660,.1)}
+  else if(state==='pitch'&&!swung)swing();
+  else if(state==='result'&&timer>.35)next();
+  else if(state==='over'&&timer>.8)go('title');
+}
+function update(dt){
+  t+=dt;timer+=dt;
+  if(sndT>0)sndT-=dt;if(toastT>0)toastT-=dt;
+  if(swT>=0){swT+=dt;if(swT>.3)swT=-1}
+  batU=clamp(batU+(held.r-held.l)*dt*1.8,-1,1);
+  if(state==='ready'){if(timer>wait){setup();go('pitch');beep(300,.06,'triangle')}}
+  else if(state==='pitch'){z+=dt/P.T;if(!swung&&z>=1.1)P.in?strike('CALLED STRIKE'):ball()}
+  else if(state==='flight'){if(timer>fl.d)endHit()}
+  else if(state==='result'){if(timer>1.5)next()}
+}
+
+/* ---------- drawing ---------- */
+const R=(c,x,y,w,h)=>{g.fillStyle=C[c];g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function T(s,x,y,c=0,size=8,al='left'){g.fillStyle=C[c];g.font=size+'px '+FONT;g.textAlign=al;g.textBaseline='top';g.fillText(s,Math.round(x),Math.round(y))}
+const blink=(r=4)=>((t*r)|0)%2===0;
+function box(x,y,w,h){R(0,x,y,w,h);R(3,x+2,y+2,w-4,h-4)}
+function fig(x,y,s=1,c=0){
+  R(c,x-1*s,y-6*s,3*s,3*s);R(c,x-2*s,y-3*s,5*s,5*s);R(c,x-2*s,y+2*s,2*s,3*s);R(c,x+1*s,y+2*s,2*s,3*s);
+}
+function ballDraw(x,y,s){s=Math.max(1,Math.round(s));R(0,x-s/2-1,y-s/2-1,s+2,s+2);R(3,x-s/2,y-s/2,s,s)}
+function field(){
+  R(3,0,0,W,10);
+  for(let y=10;y<26;y+=2)for(let x=0;x<W;x+=2)R(((x*7+y*13)>>1)%5<2?1:2,x,y,2,2);
+  R(0,0,26,W,3);R(2,0,29,W,89);
+  for(let y=53;y<=113;y++){const hw=Math.round(52*(1-Math.abs(y-83)/30));R(1,80-hw,y,hw*2,1)}
+  R(3,78,53,5,3);R(3,128,81,5,4);R(3,28,81,5,4);R(3,77,105,6,4);
+  R(0,74,81,12,3);
+  [[36,44],[80,40],[124,44],[50,70],[110,70]].forEach(p=>fig(p[0],p[1]));
+  fig(80,76);
+  if(bs[0])fig(132,79,1,3);if(bs[1])fig(80,50,1,3);if(bs[2])fig(28,79,1,3);
+  // batter + zone
+  fig(42,102,2);
+  R(0,60,94,41,1);R(0,60,114,41,1);R(0,60,94,1,21);R(0,100,94,1,21);
+}
+function draw(){
+  field();
+  const bx=80+batU*34;
+  if(state==='pitch'&&!swung&&z<=1.1){const p=ballPos(z);ballDraw(p.x,p.y,1+Math.min(z,1)*4)}
+  if(state==='flight'){
+    const p=clamp(timer/fl.d,0,1);
+    ballDraw(lerp(80,fl.tx,p),lerp(106,fl.ty,p)-fl.arc*Math.sin(Math.PI*p),3-2*p);
+  }
+  if(swT>=0&&swT<.22){const x=bx-30+34*(swT/.22);R(0,x-1,100,28,8);R(3,x,101,26,6)}
+  else if(state!=='title'){R(0,bx-3,90,6,28);R(3,bx-2,91,4,26)}
+  if(state==='ready'&&timer>wait-.3)R(0,83,66,2,7);
+  // HUD
+  if(state!=='title'){T('INN '+Math.min(inn,TOTAL)+'/'+TOTAL,3,1,0);T('RUNS '+score,157,1,0,8,'right')}
+  if(sndT>0)T(muted?'SOUND OFF':'SOUND ON',3,12,0);
+  if(state==='title'){box(10,14,140,48);T('SANDLOT',80,20,0,16,'center');T('SLUGGER',80,38,0,16,'center')}
+  if(state==='result'){box(22,40,116,32);T(res[0],80,48,0,8,'center');T(res[1],80,60,1,8,'center')}
+  if(toastT>0&&state==='ready'){box(30,46,100,20);T(toast,80,52,0,8,'center')}
+  if(state==='over'){
+    box(12,12,136,100);
+    T('GAME OVER',80,20,0,8,'center');T('RUNS',80,34,1,8,'center');T(String(score),80,46,0,16,'center');
+    T('HOME RUNS '+hr,80,66,1,8,'center');
+    T(score>=12?'LEGEND':score>=8?'ALL-STAR':score>=4?'ROOKIE':'BENCH WARMER',80,78,0,8,'center');
+    if(newBest&&blink(3))T('NEW BEST!',80,89,0,8,'center');else if(!newBest)T('BEST '+hi,80,89,1,8,'center');
+    if(blink())T('A: PLAY AGAIN',80,100,0,8,'center');
+  }
+  // panel
+  R(0,0,118,W,26);R(1,0,118,W,2);
+  if(state==='title'){T('BEST '+hi,80,121,3,8,'center');if(blink(2))T('PRESS A TO START',80,132,3,8,'center')}
+  else if(state==='over')T('THANKS FOR PLAYING',80,126,3,8,'center');
+  else{
+    T('B'+balls+' S'+strikes+' O'+outs,6,121,3);T('<> BAT  A:SWING',6,132,3);
+    [[149,127],[140,121],[131,127]].forEach((p,i)=>{R(3,p[0]-2,p[1]-2,5,5);if(!bs[i])R(0,p[0]-1,p[1]-1,3,3)});
+    R(3,138,131,5,5);
+  }
+}
+
+/* ---------- input & loop ---------- */
+const KM={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',' ':'a',Enter:'a',z:'a',Z:'a',x:'b',X:'b'};
+addEventListener('keydown',e=>{
+  const k=KM[e.key];
+  if(k){e.preventDefault();if(!e.repeat){if(k==='l'||k==='r')held[k]=1;else key(k)}}
+  else if(e.key==='m'||e.key==='M')toggleMute();
+});
+addEventListener('keyup',e=>{const k=KM[e.key];if(k==='l'||k==='r')held[k]=0});
+addEventListener('blur',()=>{held.l=held.r=0});
+document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k,hold=k==='l'||k==='r';
+  el.addEventListener('pointerdown',e=>{e.preventDefault();hold?held[k]=1:key(k)});
+  if(hold)['pointerup','pointercancel','pointerleave'].forEach(v=>el.addEventListener(v,()=>{held[k]=0}));
+});
+document.getElementById('sel').addEventListener('pointerdown',e=>{e.preventDefault();toggleMute()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();key('a')});
+document.fonts&&document.fonts.load('8px "Press Start 2P"');
+let last=performance.now();
+(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(frame)})(last);
+</script>
+</body>
+</html>
