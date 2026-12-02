@@ -112,6 +112,9 @@ label{display:block;font-size:13px;font-weight:800;color:var(--mut);margin-botto
  .modal-back{position:static;display:block!important;background:none;padding:0}
  .modal{box-shadow:none;width:100%;padding:0}.modal>h2{display:none}
 }
+.login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:40;overflow:auto}
+.login-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;width:min(380px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgba(120,90,50,.18)}
+.login-card img{width:200px;margin:0 auto;display:block}.login-card h2{text-align:center;margin:0}.login-card p{margin:0;text-align:center;font-size:13px}
 </style>
 </head>
 <body>
@@ -123,16 +126,24 @@ label{display:block;font-size:13px;font-weight:800;color:var(--mut);margin-botto
       <a href="tel:3475304446">347-530-4446</a>
       <button class="link" data-act="export">⬇ Back up data</button>
       <button class="link" data-act="import">⬆ Restore backup</button>
-      <button class="link" data-act="fresh">🧹 Clear sample data</button>
+      <button class="link" data-act="signout">🚪 Sign out</button>
     </div>
   </aside>
   <main id="main"></main>
 </div>
 <div class="modal-back" id="mb"><div class="modal" id="md" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
+<div class="login" id="login"><form class="login-card" id="lf"><img id="lg" alt="Fox Dumpster Rental logo"><h2>Crew sign in</h2>
+<div><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
+<div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+<button class="btn" id="lb">Sign in</button><p id="le" class="late" role="alert"></p><p class="muted" style="font-size:11px">v2 · connected to Supabase</p></form></div>
 <input type="file" id="file" accept="application/json" hidden>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+/* ===== Supabase config: paste your anon (public) key below ===== */
+const SB_URL='https://fkrbhoqjajfxuqfolouv.supabase.co',SB_KEY='sb_publishable_0hfEORlzAlQ4xDLhJWZ7wQ_fKHp2AW6';
+const sb=SB_KEY.length>40?supabase.createClient(SB_URL,SB_KEY):null;
 const KEY='fox-dumpster-v1',$=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,9 +162,27 @@ function seed(){
       {id:'j2',customer:'Tri-State Remodeling',phone:'917-555-0190',address:'210 Atlantic St, Queens, NY',deliver:addDays(1),pickup:addDays(8),dumpsterId:'d6',price:595,status:'scheduled',notes:'Place on driveway, left side.'}],
     invoices:[{id:'i1',number:'FOX-1001',jobId:'j1',customer:'Maria Alvarez',address:'48 Maple Ave, Brooklyn, NY',date:addDays(-3),due:addDays(11),items:[{desc:'20 yd dumpster rental (7 days)',qty:1,price:425}],tax:0,paid:false,notes:''}]};
 }
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.jobs&&d.dumpsters)return d}catch(e){}return seed()}
-let db=load(),view=(location.hash.slice(1)||'home'),jf='all',q='';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save — storage is full or blocked')}};
+let db={dumpsters:[],jobs:[],invoices:[]},snap={},ready=false,view=(location.hash.slice(1)||'home'),jf='all',q='';
+const KINDS={dumpsters:'dumpster',jobs:'job',invoices:'invoice'};
+const ss=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+async function pull(){
+  const{data,error}=await sb.from('records').select('id,kind,data');
+  if(error){$('#main').innerHTML=`<div class="card empty">Couldn’t load data: ${esc(error.message)}<br>Did you run the setup SQL in Supabase?</div>`;return false}
+  const d={dumpsters:[],jobs:[],invoices:[]};snap={};
+  data.forEach(r=>{d[r.kind+'s'].push(r.data);snap[r.id]=ss(r.data)});
+  db=d;return true;
+}
+async function save(){
+  if(!sb)return;
+  const rows=[],cur={};
+  for(const[k,kind]of Object.entries(KINDS))for(const o of db[k]){const s=ss(o);cur[o.id]=s;if(snap[o.id]!==s)rows.push({id:o.id,kind,data:o,updated_at:new Date().toISOString()})}
+  const gone=Object.keys(snap).filter(id=>!(id in cur));
+  try{
+    if(rows.length){const{error}=await sb.from('records').upsert(rows);if(error)throw error}
+    if(gone.length){const{error}=await sb.from('records').delete().in('id',gone);if(error)throw error}
+    snap=cur;
+  }catch(e){toast('Could not save: '+(e.message||e))}
+}
 const job=id=>db.jobs.find(j=>j.id===id),dump=id=>db.dumpsters.find(d=>d.id===id),inv=id=>db.invoices.find(i=>i.id===id);
 const liveJob=d=>db.jobs.find(j=>j.dumpsterId===d.id&&j.status!=='completed');
 const dStat=d=>d.maint?'maint':(j=>j?(j.status==='active'?'out':'reserved'):'available')(liveJob(d));
@@ -281,10 +310,10 @@ const A={
   rmLine(id,b){if(document.querySelectorAll('.li').length>1){b.closest('.li').remove();calc()}},
   export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='fox-dumpster-backup-'+today()+'.json';a.click()},
   import(){$('#file').click()},
-  fresh(){if(confirm('Remove all sample jobs and invoices? Your dumpsters stay.')){db.jobs=[];db.invoices=[];save();render();toast('Fresh start ✨')}}
+  async signout(){await sb.auth.signOut();ready=false;db={dumpsters:[],jobs:[],invoices:[]};snap={};showLogin()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b.dataset.id,b)}});
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.jobs||!d.dumpsters||!d.invoices)throw 0;db=d;save();render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}});e.target.value=''});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.jobs||!d.dumpsters||!d.invoices)throw 0;if(!confirm('Restoring replaces ALL current data for the whole crew. Continue?'))return;db=d;save();render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}});e.target.value=''});
 document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   const v=Object.fromEntries(new FormData(f)),id=f.dataset.id,k=f.dataset.form;
@@ -298,7 +327,36 @@ document.addEventListener('submit',e=>{
   save();closeModal();render();
 });
 addEventListener('hashchange',()=>{view=location.hash.slice(1)||'home';render()});
-render();
+const showLogin=()=>{$('#login').style.display='flex';$('.app').style.visibility='hidden'};
+const hideLogin=()=>{$('#login').style.display='none';$('.app').style.visibility='visible'};
+async function boot(){
+  hideLogin();$('#main').innerHTML='<div class="empty">🦊 Loading your jobs…</div>';
+  if(!await pull())return;
+  if(!db.dumpsters.length&&!db.jobs.length&&!db.invoices.length){const s=seed();db={dumpsters:s.dumpsters,jobs:[],invoices:[]};await save()}
+  ready=true;render();
+}
+async function refresh(){if(ready&&!document.hidden&&!$('#mb').classList.contains('show')&&await pull())render()}
+$('#lf').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#lb'),m=$('#le');m.textContent='';
+  if(!sb){m.textContent='Setup needed: the Supabase key is missing from index.html.';return}
+  b.disabled=true;b.textContent='Signing in…';
+  try{
+    const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+    if(error)throw error;
+    $('#pw').value='';await boot();
+  }catch(err){
+    console.error(err);
+    m.textContent=/invalid login/i.test(err.message||'')?'Wrong email or password, or that account has not been created in Supabase yet.':'Sign-in failed: '+(err.message||err);
+  }
+  b.disabled=false;b.textContent='Sign in';
+});
+document.addEventListener('visibilitychange',refresh);setInterval(refresh,45000);
+(async()=>{
+  $('#lg').src=LOGO;
+  if(!sb){showLogin();$('#le').textContent='Setup needed: paste your Supabase anon key into SB_KEY near the top of the script in index.html.';return}
+  const{data}=await sb.auth.getSession();
+  data.session?boot():showLogin();
+})();
 </script>
 </body>
 </html>
