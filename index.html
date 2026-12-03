@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Neil’s World</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d9d5c9'/%3E%3Cpolygon points='38,58 46,30 56,52 50,60' fill='%239fc2e6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d9d5c9'/%3E%3Cpath d='M20 12l8 12-5 10 11 12' fill='none' stroke='%23706c62' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ebe9e3;--rock:#f7f5ef;--rock2:#dedacd;--ink:#2b2a27;--mut:#6f6c64;--line:#cdc9bd;--cry:#9fc2e6;--cryl:#e6f1fb;--cryd:#4f7fb3;--c1:#fbfaf6;--c2:#d9d5c9;--c3:#b9b5a8;--noise:.07}
-@media(prefers-color-scheme:dark){:root{--bg:#141516;--rock:#242628;--rock2:#2e3033;--ink:#ebe8df;--mut:#9b988f;--line:#3a3c3f;--cry:#7fa8d4;--cryl:#c9def2;--cryd:#9cc2ea;--c1:#4a4c4f;--c2:#34363a;--c3:#26282b;--noise:.12}}
+:root{--amber:#8f5b12;--bg:#ebe9e3;--rock:#f7f5ef;--rock2:#dedacd;--ink:#2b2a27;--mut:#6f6c64;--line:#cdc9bd;--c1:#fbfaf6;--c2:#d9d5c9;--c3:#b9b5a8;--noise:.07}
+@media(prefers-color-scheme:dark){:root{--amber:#d9962f;--bg:#141516;--rock:#242628;--rock2:#2e3033;--ink:#ebe8df;--mut:#9b988f;--line:#3a3c3f;--c1:#4a4c4f;--c2:#34363a;--c3:#26282b;--noise:.12}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 "IBM Plex Mono",ui-monospace,monospace;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .28 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
  padding:max(40px,env(safe-area-inset-top,0px)) 24px max(48px,env(safe-area-inset-bottom,0px))}
-::selection{background:var(--cry);color:#10202f}
+::selection{background:var(--line);color:var(--ink)}
 main{max-width:1080px;margin:0 auto}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 header{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:center;margin-bottom:64px}
@@ -25,29 +25,31 @@ h1 em{font-style:italic;color:var(--mut)}
 .lede{font:300 clamp(18px,2.4vw,23px)/1.5 Newsreader,Georgia,serif;max-width:30ch;margin:0}
 .hero{width:100%;height:auto;display:block;animation:float 9s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-7px)}}
+.frag{animation:drift 8s ease-in-out infinite;transform-box:fill-box}
+@keyframes drift{50%{transform:translate(5px,-9px)}}
 h2.mono{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin:0 0 30px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:34px 28px}
 .card{position:relative;display:flex;flex-direction:column;gap:12px;padding:24px 22px 22px;min-height:340px;color:var(--ink);text-decoration:none;isolation:isolate;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-.rock{position:absolute;inset:0;z-index:-1;background:var(--rock);
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.rock{position:absolute;inset:0;z-index:-1;background-color:var(--rock);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q30 18 60 28T120 26T180 30T240 22V90H0Z' fill='%238a8578' fill-opacity='.09'/%3E%3Cpath d='M0 46Q40 36 80 46T160 44T240 42V90H0Z' fill='%238a8578' fill-opacity='.13'/%3E%3Cpath d='M0 62Q30 54 70 62T150 60T240 58V90H0Z' fill='%238a8578' fill-opacity='.18'/%3E%3Cpath d='M0 76Q50 70 100 76T200 74T240 72V90H0Z' fill='%238a8578' fill-opacity='.25'/%3E%3C/svg%3E"),radial-gradient(circle at 18% 14%,rgba(100,95,85,.35) 0 1.1px,transparent 1.5px),radial-gradient(circle at 74% 22%,rgba(100,95,85,.3) 0 1.4px,transparent 1.8px),radial-gradient(circle at 42% 38%,rgba(100,95,85,.25) 0 1px,transparent 1.4px),radial-gradient(circle at 88% 46%,rgba(100,95,85,.3) 0 1.2px,transparent 1.6px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ background-repeat:no-repeat,no-repeat,repeat;background-size:100% 38%,100% 100%,240px 240px;background-position:left bottom,0 0,0 0;
+ transition:background-position .5s cubic-bezier(.2,.7,.2,1);
  filter:url(#erode) drop-shadow(0 14px 16px rgba(0,0,0,.14))}
-.crys{position:absolute;right:0;bottom:0;width:48%;height:44%;z-index:-1;background:linear-gradient(135deg,var(--cryl) 0%,var(--cry) 55%,var(--cryd) 100%);opacity:.6;transform-origin:100% 100%;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s;
- clip-path:polygon(100% 100%,100% 16%,86% 44%,74% 6%,60% 50%,46% 26%,36% 68%,24% 58%,18% 100%)}
+.card:hover .rock,.card:focus-visible .rock{background-position:left 0 bottom 7px,0 0,0 0}
 .card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M12 0L32 40L18 72L54 112L40 152L72 200M32 40L72 54M54 112L98 102' fill='none' stroke='%23706c62' stroke-width='1.1'/%3E%3C/svg%3E") 0 0/58% no-repeat}
 .card:hover,.card:focus-visible{transform:translateY(-6px)}
-.card:hover .crys,.card:focus-visible .crys{transform:scale(1.22);opacity:.95}
-.card:focus-visible{outline:2px solid var(--cryd);outline-offset:8px}
+.card:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
 .top{display:flex;justify-content:space-between;gap:10px}
-.ico{width:92px;height:92px;fill:var(--c2);margin:6px 0 4px;filter:url(#erode-s)}
+.ico{width:92px;height:92px;fill:var(--amber);margin:6px 0 4px;filter:url(#erode-s)}
 .ico .k{fill:var(--rock)}
-.ico .s{fill:none;stroke:var(--c2);stroke-width:4;stroke-linecap:round}
+.ico .s{fill:none;stroke:var(--amber);stroke-width:4;stroke-linecap:round}
 h3{font:400 28px/1.1 Newsreader,Georgia,serif;margin:0}
 .card p{margin:0;font-size:12.5px;line-height:1.65;color:var(--mut);max-width:26ch}
 .go{margin-top:auto;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--ink);align-self:flex-start;padding-bottom:2px}
 .card.work .rock{background-color:var(--rock2)}
 footer{margin-top:84px;border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){header{grid-template-columns:1fr;margin-bottom:44px}.hero{max-width:340px;margin:0 auto}}
-@media(prefers-reduced-motion:reduce){.hero{animation:none}.card,.crys{transition:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.hero,.frag{animation:none}.card{transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -68,7 +70,6 @@ footer{margin-top:84px;border-top:1px solid var(--line);padding-top:16px;display
     <svg class="hero" viewBox="0 0 400 320" aria-hidden="true">
       <defs>
         <radialGradient id="ch" cx="38%" cy="32%" r="80%"><stop offset="0" style="stop-color:var(--c1)"/><stop offset=".55" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c3)"/></radialGradient>
-        <linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--cryl)"/><stop offset=".6" style="stop-color:var(--cry)"/><stop offset="1" style="stop-color:var(--cryd)"/></linearGradient>
       </defs>
       <ellipse cx="190" cy="296" rx="120" ry="10" fill="#000" opacity=".12" filter="url(#soft)"/>
       <circle cx="190" cy="150" r="128" fill="url(#ch)" filter="url(#erode-l)"/>
@@ -76,11 +77,11 @@ footer{margin-top:84px;border-top:1px solid var(--line);padding-top:16px;display
         <path d="M118 62l20 26-12 24 26 30-10 34 18 28"/><path d="M138 88l36 8"/><path d="M152 142l44-10 18 24"/><path d="M226 54l-14 36 22 26"/>
       </g>
       <g filter="url(#erode-s)" fill="var(--c3)" opacity=".5"><circle cx="150" cy="210" r="5"/><circle cx="214" cy="96" r="4"/><circle cx="132" cy="150" r="3"/></g>
-      <g>
-        <polygon points="246,214 286,112 318,206" fill="url(#cr)"/>
-        <polygon points="270,226 332,160 342,230" fill="url(#cr)" opacity=".92"/>
-        <polygon points="224,226 250,152 276,230" fill="url(#cr)" opacity=".85"/>
-        <path d="M286 112l-14 100M332 160l-34 62M250 152l-8 66" stroke="#fff" stroke-width="1.5" opacity=".6" fill="none"/>
+      <path d="M70 298Q130 268 196 280T330 296Z" fill="var(--c3)" opacity=".5" filter="url(#erode-s)"/>
+      <g class="frag" filter="url(#erode-s)" fill="var(--c2)">
+        <polygon points="262,196 284,184 292,206 270,214"/><polygon points="300,160 314,152 320,168 306,174"/>
+        <polygon points="286,128 296,122 300,134 290,138"/><polygon points="250,236 270,228 276,246 256,252"/>
+        <polygon points="318,206 330,200 334,214 322,218"/><polygon points="328,246 338,242 340,252 330,254"/>
       </g>
     </svg>
   </header>
@@ -88,37 +89,37 @@ footer{margin-top:84px;border-top:1px solid var(--line);padding-top:16px;display
   <h2 class="mono"><span>The collection</span><span>07 objects</span></h2>
   <div class="grid">
 
-    <a class="card" href="/last-cast/"><div class="rock"></div><div class="crys"></div>
-      <div class="top mono"><span>No. 001</span><span>ash · selenite</span></div>
+    <a class="card" href="/last-cast/"><div class="rock"></div>
+      <div class="top mono"><span>No. 001</span><span>ash · salt</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="44" cy="46" rx="27" ry="13"/><path d="M70 46l18-13v26z"/><circle class="k" cx="30" cy="43" r="2.6"/><path class="s" d="M44 59v13a7 7 0 1 0 7-7"/></svg>
       <h3>Last Cast</h3><p>A fishing lure, recovered intact. Seven casts remain before dusk.</p><span class="go">Enter</span></a>
 
-    <a class="card" href="/bonsaiKeeper/"><div class="rock"></div><div class="crys"></div>
+    <a class="card" href="/bonsaiKeeper/"><div class="rock"></div>
       <div class="top mono"><span>No. 002</span><span>hydrostone</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><path d="M26 66h44l-6 20H32z"/><path d="M45 66c0-15 5-22-1-33h8c3 11 0 18 0 33z"/><ellipse cx="46" cy="28" rx="26" ry="14"/><ellipse class="k" cx="38" cy="24" rx="3" ry="2"/></svg>
       <h3>Bonsai Keeper</h3><p>A cultivation vessel, still holding a tree. Water it. Trim it. Wait.</p><span class="go">Enter</span></a>
 
-    <a class="card" href="/sandlot-slugger/"><div class="rock"></div><div class="crys"></div>
+    <a class="card" href="/sandlot-slugger/"><div class="rock"></div>
       <div class="top mono"><span>No. 003</span><span>volcanic ash</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="31"/><path d="M31 24c11 11 11 37 0 48M65 24c-11 11-11 37 0 48" fill="none" stroke="var(--rock)" stroke-width="2.6" stroke-dasharray="3 4.5"/></svg>
       <h3>Sandlot Slugger</h3><p>A ceremonial sphere, struck once every thousand years. Three innings.</p><span class="go">Enter</span></a>
 
-    <a class="card" href="/patchwork/"><div class="rock"></div><div class="crys"></div>
-      <div class="top mono"><span>No. 004</span><span>quartz · thread</span></div>
+    <a class="card" href="/patchwork/"><div class="rock"></div>
+      <div class="top mono"><span>No. 004</span><span>chalk · thread</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><rect x="12" y="12" width="22" height="22"/><rect x="38" y="12" width="22" height="22"/><rect x="64" y="12" width="20" height="22"/><rect x="12" y="38" width="22" height="22"/><rect x="64" y="38" width="20" height="22"/><rect x="38" y="64" width="22" height="20"/><rect x="64" y="64" width="20" height="20"/></svg>
       <h3>Patchwork</h3><p>A textile fragment with missing sections. Spin and swap until the seams hold.</p><span class="go">Enter</span></a>
 
-    <a class="card" href="/turbo-run/"><div class="rock"></div><div class="crys"></div>
-      <div class="top mono"><span>No. 005</span><span>ash · crystal</span></div>
+    <a class="card" href="/turbo-run/"><div class="rock"></div>
+      <div class="top mono"><span>No. 005</span><span>ash · basalt</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><path d="M8 62l9-20c2-5 6-7 11-7h27c6 0 9 2 12 7l9 13c6 1 12 3 12 9v3H8z"/><circle cx="29" cy="68" r="10"/><circle cx="71" cy="68" r="10"/><circle class="k" cx="29" cy="68" r="4"/><circle class="k" cx="71" cy="68" r="4"/></svg>
       <h3>Turbo Run</h3><p>A wheeled transport, found mid-motion. Beat the clock, one gate at a time.</p><span class="go">Enter</span></a>
 
-    <a class="card" href="/hole-in-one/"><div class="rock"></div><div class="crys"></div>
-      <div class="top mono"><span>No. 006</span><span>selenite</span></div>
+    <a class="card" href="/hole-in-one/"><div class="rock"></div>
+      <div class="top mono"><span>No. 006</span><span>pumice</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="31"/><g class="k"><circle cx="48" cy="26" r="2.8"/><circle cx="35" cy="34" r="2.8"/><circle cx="61" cy="34" r="2.8"/><circle cx="26" cy="48" r="2.8"/><circle cx="48" cy="46" r="2.8"/><circle cx="70" cy="48" r="2.8"/><circle cx="35" cy="62" r="2.8"/><circle cx="61" cy="62" r="2.8"/><circle cx="48" cy="70" r="2.8"/></g></svg>
       <h3>Hole in One</h3><p>A sport sphere, weathered smooth. Three holes, three clicks a swing.</p><span class="go">Enter</span></a>
 
-    <a class="card work" href="/foxdumpsterrental/"><div class="rock"></div><div class="crys"></div>
+    <a class="card work" href="/foxdumpsterrental/"><div class="rock"></div>
       <div class="top mono"><span>File 001</span><span>field office</span></div>
       <svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><path d="M12 18l24 14h24l24-14-5 36-17 26H34L17 54z"/><circle class="k" cx="38" cy="50" r="3"/><circle class="k" cx="58" cy="50" r="3"/><path class="k" d="M44 66h8l-4 6z"/></svg>
       <h3>Fox Services Group</h3><p>Job sites, dumpsters and invoices. The working file. Crew login required.</p><span class="go">Open</span></a>
