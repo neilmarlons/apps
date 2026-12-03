@@ -140,6 +140,7 @@ label{display:block;font-size:13px;font-weight:800;color:var(--mut);margin-botto
 <input type="file" id="file" accept="application/json" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 /* ===== Supabase config: paste your anon (public) key below ===== */
 const SB_URL='https://fkrbhoqjajfxuqfolouv.supabase.co',SB_KEY='sb_publishable_0hfEORlzAlQ4xDLhJWZ7wQ_fKHp2AW6';
@@ -289,13 +290,60 @@ function sheet(i){
   <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${i.items.map(x=>`<tr><td>${esc(x.desc)}</td><td class="r">${x.qty}</td><td class="r">${money(x.price)}</td><td class="r">${money(x.qty*x.price)}</td></tr>`).join('')}</tbody></table>
   <div class="tot"><div><span>Subtotal</span><span>${money(sub(i))}</span></div>${+i.tax?`<div><span>Tax (${i.tax}%)</span><span>${money(T-sub(i))}</span></div>`:''}<div class="g"><span>${i.paid?'Paid':'Total due'}</span><span>${money(T)}</span></div></div>
   ${i.notes?`<p class="muted">${esc(i.notes)}</p>`:''}<div class="thanks"><b>Fox Services Group Inc</b> · 347-530-4446<br>Thank you for your business! 🦊</div></div>
-  <div class="foot"><button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="togglePaid" data-id="${i.id}" data-reopen="1">${i.paid?'Mark unpaid':'Mark paid'}</button><button class="btn ghost" data-act="emailInv" data-id="${i.id}">✉ Email invoice</button><button class="btn" data-act="print">🖨 Print / Save PDF</button></div>`);
+  <div class="foot"><button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="togglePaid" data-id="${i.id}" data-reopen="1">${i.paid?'Mark unpaid':'Mark paid'}</button><button class="btn ghost" data-act="emailInv" data-id="${i.id}">✉ Email invoice</button><button class="btn ghost" data-act="print" data-id="${i.id}">🖨 Print</button><button class="btn" data-act="pdf" data-id="${i.id}">📄 Save / share PDF</button></div>`);
 }
 
 /* ---------- actions ---------- */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let logoP=null;
+function logoPng(){return logoP||(logoP=new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);res({url:c.toDataURL('image/png'),w:im.naturalWidth,h:im.naturalHeight})};im.onerror=rej;im.src=LOGO}))}
+logoPng().catch(()=>{});
+async function buildPdf(i){
+  const{jsPDF}=window.jspdf,d=new jsPDF({unit:'pt',format:'letter'}),M=48,R=564,fp=s=>fd(s).replace('—','-');
+  let lg=null;try{lg=await logoPng()}catch(e){}
+  if(lg){const w=118;d.addImage(lg.url,'PNG',M,34,w,w*lg.h/lg.w)}
+  d.setFont('helvetica','bold').setFontSize(26).setTextColor(212,86,13).text('INVOICE',R,62,{align:'right'});
+  d.setFontSize(12).setTextColor(43,38,34).text(i.number,R,82,{align:'right'});
+  d.setFont('helvetica','normal').setFontSize(10).setTextColor(122,111,101).text('Issued '+fp(i.date),R,98,{align:'right'}).text('Due '+fp(i.due),R,112,{align:'right'});
+  if(i.paid)d.setFont('helvetica','bold').setFontSize(18).setTextColor(47,125,79).text('PAID',R,136,{align:'right'});
+  let y=190;
+  d.setFont('helvetica','normal').setFontSize(9).setTextColor(122,111,101).text('BILL TO',M,y);
+  d.setFont('helvetica','bold').setFontSize(12).setTextColor(43,38,34).text(i.customer||'',M,y+16);
+  d.setFont('helvetica','normal').setFontSize(10).setTextColor(60,55,50);
+  [i.address,i.email].filter(Boolean).forEach((t,k)=>d.text(t,M,y+31+k*13));
+  y=262;
+  const head=()=>{d.setFont('helvetica','bold').setFontSize(9).setTextColor(122,111,101).text('DESCRIPTION',M,y).text('QTY',360,y,{align:'right'}).text('PRICE',450,y,{align:'right'}).text('AMOUNT',R,y,{align:'right'});d.setDrawColor(43,38,34).setLineWidth(1.2).line(M,y+6,R,y+6);y+=24;d.setFont('helvetica','normal').setFontSize(10.5).setTextColor(43,38,34)};
+  head();
+  i.items.forEach(x=>{
+    const ls=d.splitTextToSize(x.desc||'',290),hg=ls.length*13;
+    if(y+hg>700){d.addPage();y=60;head()}
+    d.text(ls,M,y);d.text(String(x.qty),360,y,{align:'right'});d.text(money(x.price),450,y,{align:'right'});d.text(money(x.qty*x.price),R,y,{align:'right'});
+    y+=hg+6;d.setDrawColor(234,223,206).setLineWidth(.6).line(M,y-3,R,y-3);y+=8;
+  });
+  if(y>640){d.addPage();y=60}
+  y+=6;
+  const row=(a,b,big)=>{d.setFont('helvetica',big?'bold':'normal').setFontSize(big?14:10.5).setTextColor(43,38,34).text(a,380,y).text(b,R,y,{align:'right'});y+=big?20:16};
+  row('Subtotal',money(sub(i)));if(+i.tax)row('Tax ('+i.tax+'%)',money(total(i)-sub(i)));
+  d.setDrawColor(43,38,34).setLineWidth(1.2).line(380,y-8,R,y-8);y+=4;row(i.paid?'Paid':'Total due',money(total(i)),1);
+  if(i.notes){y+=10;d.setFont('helvetica','normal').setFontSize(10).setTextColor(122,111,101).text(d.splitTextToSize(i.notes,R-M),M,y)}
+  d.setFont('helvetica','normal').setFontSize(10).setTextColor(122,111,101).text('Fox Services Group Inc | 347-530-4446',306,750,{align:'center'}).text('Thank you for your business!',306,764,{align:'center'});
+  return d;
+}
+async function pdfInvoice(id){
+  const i=inv(id);if(!i)return;
+  try{
+    if(!window.jspdf)throw new Error('PDF tool did not load — check your connection');
+    const blob=(await buildPdf(i)).output('blob'),name='Invoice-'+i.number+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Invoice '+i.number});return}catch(e){if(e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
+    toast('PDF saved to your downloads');
+  }catch(e){console.error(e);toast('Could not make the PDF: '+(e.message||e))}
+}
 const A={
   go(id){view=id;location.hash=id;render();scrollTo(0,0)},
-  close:closeModal,print(){print()},jf(id){jf=id;render()},
+  close:closeModal,print(id){isIOS&&id?pdfInvoice(id):print()},pdf(id){pdfInvoice(id)},jf(id){jf=id;render()},
   newJob(){jobForm()},editJob(id){jobForm(id)},
   deliver(id){job(id).status='active';save();render();toast('Marked delivered 🚚')},
   pickup(id){const j=job(id);j.status='completed';j.pickedUp=today();save();render();toast('Picked up — dumpster is free again')},
