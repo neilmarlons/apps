@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slipstream · Car Wash</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d3d7d1'/%3E%3Cpath d='M32 14c9 12 13 18 13 25a13 13 0 0 1-26 0c0-7 4-13 13-25z' fill='none' stroke='%23606860' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--stone:#5d645c;--bg:#e3e5e1;--rock:#f0f2ee;--rock2:#d3d7d1;--ink:#202220;--mut:#656a64;--line:#c1c5be}
+@media(prefers-color-scheme:dark){:root{--stone:#9ca297;--bg:#121312;--rock:#222421;--rock2:#2b2e2a;--ink:#e4e6e0;--mut:#979c94;--line:#363a35}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 "IBM Plex Mono",ui-monospace,monospace;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .28 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ padding:max(40px,env(safe-area-inset-top,0px)) 24px max(48px,env(safe-area-inset-bottom,0px))}
+::selection{background:var(--line)}
+main{max-width:1080px;margin:0 auto}
+.mono{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+a{color:inherit}
+header{display:flex;gap:32px;align-items:center;justify-content:space-between;margin-bottom:56px;flex-wrap:wrap}
+h1{font:300 clamp(54px,11vw,120px)/.92 Newsreader,Georgia,serif;margin:18px 0 22px;letter-spacing:-.02em;filter:url(#rough)}
+h1 em{font-style:italic;color:var(--mut)}
+.lede{font:300 clamp(18px,2.4vw,23px)/1.5 Newsreader,Georgia,serif;max-width:32ch;margin:0}
+.badge{width:200px;height:200px;fill:var(--stone);filter:url(#erode-s);flex:none}
+.back{display:inline-block;margin-bottom:6px;text-decoration:none;border-bottom:1px solid var(--mut)}
+h2.mono{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin:0 0 26px;color:var(--ink)}
+.layout{display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:start}
+section{margin-bottom:52px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:30px 24px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;padding:22px 20px 20px;isolation:isolate;cursor:pointer;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.card input{position:absolute;opacity:0;pointer-events:none}
+.rock{position:absolute;inset:0;z-index:-1;background-color:var(--rock);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q30 18 60 28T120 26T180 30T240 22V90H0Z' fill='%237b827a' fill-opacity='.09'/%3E%3Cpath d='M0 46Q40 36 80 46T160 44T240 42V90H0Z' fill='%237b827a' fill-opacity='.13'/%3E%3Cpath d='M0 62Q30 54 70 62T150 60T240 58V90H0Z' fill='%237b827a' fill-opacity='.18'/%3E%3Cpath d='M0 76Q50 70 100 76T200 74T240 72V90H0Z' fill='%237b827a' fill-opacity='.25'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .38 0 0 0 0 .35 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ background-repeat:no-repeat,repeat;background-size:100% 34%,240px 240px;background-position:left bottom,0 0;
+ transition:background-position .5s cubic-bezier(.2,.7,.2,1),background-color .3s;
+ filter:url(#erode) drop-shadow(0 12px 14px rgba(0,0,0,.14))}
+.card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.3;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M12 0L32 40L18 72L54 112L40 152L72 200M32 40L72 54' fill='none' stroke='%23606860' stroke-width='1.1'/%3E%3C/svg%3E") 0 0/55% no-repeat}
+.card:hover,.card:has(input:checked){transform:translateY(-5px)}
+.card:hover .rock{background-position:left 0 bottom 6px,0 0}
+.card:has(input:checked) .rock{background-color:var(--rock2)}
+.card:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:8px}
+.ico{width:64px;height:64px;fill:var(--stone);filter:url(#erode-s);margin:2px 0}
+.e{fill:none;stroke:var(--rock);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.cr{fill:none;stroke:var(--rock);stroke-width:1.4;opacity:.55;stroke-linecap:round}
+h3{font:400 25px/1.1 Newsreader,Georgia,serif;margin:0}
+.card p{margin:0;font-size:12px;line-height:1.6;color:var(--mut)}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto;padding-top:6px}
+.price{font:400 22px Newsreader,Georgia,serif}
+.tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:1px}
+.card:has(input:checked) .tag{border-color:var(--ink)}
+.card:has(input:checked) .tag::before{content:"✓ "}
+.pk{min-height:260px}
+.ad{flex-direction:row;align-items:center;gap:14px;padding:16px 18px}
+.ad .txt{flex:1;min-width:0}.ad h3{font-size:20px}
+.ad .price{font-size:18px;white-space:nowrap}
+.ad .rock{background-size:100% 30%,240px 240px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.seg .card{align-items:flex-start;min-height:0}
+aside{position:sticky;top:24px}
+.sum{position:relative;padding:26px 24px 24px;isolation:isolate}
+.sum .rock{background-color:var(--rock2)}
+.sum h3{margin-bottom:12px}
+.ln{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:5px 0;border-bottom:1px dotted var(--line)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}
+.tot b{font:300 44px/1 Newsreader,Georgia,serif}
+.fld{display:block;margin-top:14px}
+.fld span{display:block;margin-bottom:4px}
+.fld input,.fld select{width:100%;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);padding:6px 0;border-radius:0}
+.fld select option{background:var(--rock);color:var(--ink)}
+.fld input:focus-visible,.fld select:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn{margin-top:22px;width:100%;font:500 12px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--bg);background:var(--ink);border:0;padding:14px;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.err{min-height:20px;margin:8px 0 0;font-size:11.5px;color:var(--ink)}
+.tk{border:1px dashed var(--ink);padding:16px;margin:10px 0 18px}
+.tk b{font:300 40px/1 Newsreader,Georgia,serif;display:block;margin:6px 0}
+footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px}aside{position:static}}
+@media(max-width:560px){.seg{gap:14px}.badge{width:120px;height:120px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <filter id="erode" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="erode-s" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/></filter>
+</svg>
+<main>
+ <header>
+  <div>
+   <p class="mono"><a class="back" href="../">← Neilmarlon</a> · Business 002 · Service bay</p>
+   <h1>Slipstream<br><em>car wash</em></h1>
+   <p class="lede">Pick your vehicle, pick a wash, add what it needs. Book a bay.</p>
+  </div>
+  <svg class="badge" viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="48" rx="44" ry="43"/><path class="e" d="M48 18c12 15 18 23 18 32a18 18 0 0 1-36 0c0-9 6-17 18-32zM22 78q13-7 26 0t26 0"/><path class="cr" d="M70 6l-7 14 6 9-9 11 4 8"/></svg>
+ </header>
+
+ <div class="layout">
+  <div>
+   <section>
+    <h2 class="mono"><span>01 · Vehicle</span><span>size sets the price</span></h2>
+    <div class="seg" id="veh"></div>
+   </section>
+   <section>
+    <h2 class="mono"><span>02 · Wash</span><span>choose one</span></h2>
+    <div class="row" id="pkg"></div>
+   </section>
+   <section>
+    <h2 class="mono"><span>03 · Add-ons</span><span>optional</span></h2>
+    <div class="row" id="add" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+   </section>
+  </div>
+
+  <aside>
+   <div class="sum" id="sum"><div class="rock"></div></div>
+  </aside>
+ </div>
+ <footer class="mono"><span>Open daily 8:00 – 17:00</span><span>Rinse well</span></footer>
+</main>
+<script>
+const VEH=[['car','Car','Sedan, coupe, hatch',1],['suv','SUV','Crossover, wagon, minivan',1.2],['truck','Truck','Pickup, van, dually',1.4]];
+const PKG=[
+ ['rinse','Rinse','Exterior hand rinse, wheel spray and air dry.',12,10,'<path class="e" d="M48 20c9 12 14 19 14 26a14 14 0 0 1-28 0c0-7 5-14 14-26z"/>'],
+ ['full','Full Wash','Foam wash, wheels, windows, interior vacuum and wipe-down.',24,30,'<path class="e" d="M48 18c9 12 14 19 14 26a14 14 0 0 1-28 0c0-7 5-14 14-26zM28 70q10-6 20 0t20 0"/>'],
+ ['show','Showroom','Full wash plus clay bar, hand wax and interior detail.',49,75,'<path class="e" d="M48 18l7 20 21 2-16 13 5 21-17-12-17 12 5-21-16-13 21-2z"/>']];
+const ADD=[['tire','Tire shine',6,5],['wax','Spray wax',9,10],['under','Undercarriage rinse',8,5],['pet','Pet hair removal',15,20],['shamp','Seat shampoo',25,30],['light','Headlight restore',30,30]];
+const $=id=>document.getElementById(id);
+const st={veh:'car',pkg:'full',add:new Set(),day:0,slot:'',name:'',plate:'',done:null};
+const money=n=>'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
+const vm=()=>VEH.find(v=>v[0]==st.veh)[3];
+function build(){
+ $('veh').innerHTML=VEH.map(v=>`<label class="card"><input type="radio" name="veh" value="${v[0]}" ${v[0]==st.veh?'checked':''}><div class="rock"></div><h3>${v[1]}</h3><p>${v[2]}</p><div class="meta"><span class="tag">${v[3]==1?'base':'×'+v[3]}</span></div></label>`).join('');
+ $('pkg').innerHTML=PKG.map(p=>`<label class="card pk"><input type="radio" name="pkg" value="${p[0]}" ${p[0]==st.pkg?'checked':''}><div class="rock"></div><svg class="ico" viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="48" rx="44" ry="43"/>${p[5]}<path class="cr" d="M70 6l-7 14 6 9-9 11 4 8"/></svg><h3>${p[1]}</h3><p>${p[2]}</p><div class="meta"><span class="price" data-p="${p[0]}"></span><span class="tag">${p[4]} min</span></div></label>`).join('');
+ $('add').innerHTML=ADD.map(a=>`<label class="card ad"><input type="checkbox" value="${a[0]}"><div class="rock"></div><div class="txt"><h3>${a[1]}</h3><span class="mono">+${a[3]} min</span></div><span class="price">+${money(a[2])}</span><span class="tag">Add</span></label>`).join('');
+ document.querySelectorAll('input[name=veh]').forEach(i=>i.onchange=()=>{st.veh=i.value;draw()});
+ document.querySelectorAll('input[name=pkg]').forEach(i=>i.onchange=()=>{st.pkg=i.value;draw()});
+ document.querySelectorAll('#add input').forEach(i=>i.onchange=()=>{i.checked?st.add.add(i.value):st.add.delete(i.value);draw()});
+}
+function slots(day){
+ const out=[],now=new Date();
+ for(let h=8;h<17;h++){
+  const gone=(day==0&&h<=now.getHours())||((h*7+day*3)%5==0);
+  const lab=(h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');
+  out.push([lab,gone]);
+ }
+ return out;
+}
+function dayLabel(d){const t=new Date();t.setDate(t.getDate()+d);return(d==0?'Today':d==1?'Tomorrow':t.toLocaleDateString('en-US',{weekday:'long'}))+' · '+t.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function totals(){
+ const p=PKG.find(x=>x[0]==st.pkg),m=vm();
+ const lines=[[p[1]+' · '+VEH.find(v=>v[0]==st.veh)[1],p[3]*m]];
+ let mins=p[4];
+ ADD.filter(a=>st.add.has(a[0])).forEach(a=>{lines.push([a[1],a[2]*m]);mins+=a[3]});
+ return{lines,mins,total:lines.reduce((s,l)=>s+l[1],0)};
+}
+function draw(){
+ document.querySelectorAll('[data-p]').forEach(e=>{const p=PKG.find(x=>x[0]==e.dataset.p);e.textContent=money(p[3]*vm())});
+ document.querySelectorAll('#add .price').forEach((e,i)=>e.textContent='+'+money(ADD[i][2]*vm()));
+ const keepName=$('nm')?$('nm').value:st.name,keepPlate=$('pl')?$('pl').value:st.plate;
+ st.name=keepName;st.plate=keepPlate;
+ const sm=$('sum');
+ if(st.done){
+  sm.innerHTML=`<div class="rock"></div><p class="mono">Booked</p><h3>You're in the queue</h3><div class="tk"><span class="mono">Ticket</span><b>${st.done.id}</b><span>${st.done.when}</span></div><div class="ln"><span>Name</span><span>${st.done.name}</span></div><div class="ln"><span>Total due</span><span>${money(st.done.total)}</span></div><button class="btn" id="again">Book another</button>`;
+  $('again').onclick=()=>{st.done=null;st.slot='';st.add.clear();document.querySelectorAll('#add input').forEach(i=>i.checked=false);draw()};
+  return;
+ }
+ const t=totals();
+ sm.innerHTML=`<div class="rock"></div><p class="mono">Your ticket</p><h3>Order summary</h3>`+
+  t.lines.map(l=>`<div class="ln"><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join('')+
+  `<div class="tot"><span class="mono">Total</span><b>${money(t.total)}</b></div><p class="mono" style="margin:0">About ${t.mins} min in the bay</p>`+
+  `<label class="fld"><span class="mono">Day</span><select id="dy">${[0,1,2].map(d=>`<option value="${d}" ${d==st.day?'selected':''}>${dayLabel(d)}</option>`).join('')}</select></label>`+
+  `<label class="fld"><span class="mono">Time</span><select id="sl"><option value="">Choose a slot</option>${slots(st.day).map(s=>`<option value="${s[0]}" ${s[1]?'disabled':''} ${s[0]==st.slot?'selected':''}>${s[0]}${s[1]?' · full':''}</option>`).join('')}</select></label>`+
+  `<label class="fld"><span class="mono">Name</span><input id="nm" autocomplete="name" value="${st.name.replace(/"/g,'&quot;')}"></label>`+
+  `<label class="fld"><span class="mono">Plate (optional)</span><input id="pl" autocapitalize="characters" value="${st.plate.replace(/"/g,'&quot;')}"></label>`+
+  `<button class="btn" id="go">Book this wash</button><p class="err" id="er" role="alert"></p>`;
+ $('dy').onchange=e=>{st.day=+e.target.value;st.slot='';draw()};
+ $('sl').onchange=e=>st.slot=e.target.value;
+ $('go').onclick=()=>{
+  const name=$('nm').value.trim();
+  if(!st.slot)return $('er').textContent='Choose a time slot.';
+  if(!name)return $('er').textContent='Add a name for the ticket.';
+  st.done={id:'SL-'+String(Math.floor(Math.random()*9000)+1000),name,total:t.total,when:dayLabel(st.day)+' · '+st.slot};
+  draw();
+ };
+}
+build();draw();
+</script>
+</body>
+</html>
