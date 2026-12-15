@@ -269,13 +269,14 @@ function invForm(id,jobId){
   let i=inv(id);
   if(!i){const j=job(jobId),d=j&&dump(j.dumpsterId);
     const days=j&&j.pickup?Math.max(1,Math.round((new Date(j.pickup)-new Date(j.deliver))/864e5)):0;
-    i={number:nextNum(),jobId:jobId||'',customer:j?j.customer:'',email:j?j.email||'':'',address:j?j.address:'',date:today(),due:addDays(14),tax:0,notes:'',items:[j?{desc:`${d?d.size+' yd ':''}dumpster rental${days?` (${days} days)`:''}`,qty:1,price:j.price||''}:{desc:'',qty:1,price:''}]}}
+    i={number:nextNum(),jobId:jobId||'',customer:j?j.customer:'',email:j?j.email||'':'',address:j?j.address:'',date:today(),due:addDays(14),tax:0,notes:j?j.notes||'':'',items:[j?{desc:`${d?d.size+' yd ':''}dumpster rental${days?` (${days} days)`:''}`,qty:1,price:j.price||''}:{desc:'',qty:1,price:''}]}}
   modal(`<h2>${id?'Edit invoice':'New invoice'}</h2><form class="f" data-form="inv" data-id="${id||''}"><input type="hidden" name="jobId" value="${esc(i.jobId)}">
   <div class="f2"><div><label>Invoice #</label><input name="number" required value="${esc(i.number)}"></div><div><label>Customer *</label><input name="customer" required value="${esc(i.customer)}"></div></div>
   <div class="f2"><div><label>Customer email</label><input name="email" type="email" value="${esc(i.email||'')}"></div><div><label>Address</label><input name="address" value="${esc(i.address)}"></div></div>
   <div class="f2"><div><label>Issue date</label><input name="date" type="date" required value="${i.date}"></div><div><label>Due date</label><input name="due" type="date" value="${i.due||''}"></div></div>
   <div><label>Line items</label><div id="lis">${i.items.map(liRow).join('')}</div><button type="button" class="btn sm ghost" data-act="addLine">+ Add line</button></div>
-  <div class="f2"><div><label>Tax rate (%)</label><input name="tax" type="number" step="0.001" min="0" value="${esc(i.tax)}"></div><div><label>Notes</label><input name="notes" value="${esc(i.notes)}" placeholder="e.g. Thanks for your business!"></div></div>
+  <div><label>Tax rate (%)</label><input name="tax" type="number" step="0.001" min="0" value="${esc(i.tax)}"></div>
+  <div><label>Notes / work done (shown to customer)</label><textarea name="notes" rows="4" placeholder="List what was done for the job">${esc(i.notes)}</textarea></div>
   <div class="tot" id="tot"></div>
   <div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save invoice</button></div></form>`);
   calc();
@@ -289,7 +290,7 @@ function sheet(i){
   <div><span class="muted">Bill to</span><br><b>${esc(i.customer)}</b><br>${esc(i.address)}${i.email?'<br>'+esc(i.email):''}</div>
   <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${i.items.map(x=>`<tr><td>${esc(x.desc)}</td><td class="r">${x.qty}</td><td class="r">${money(x.price)}</td><td class="r">${money(x.qty*x.price)}</td></tr>`).join('')}</tbody></table>
   <div class="tot"><div><span>Subtotal</span><span>${money(sub(i))}</span></div>${+i.tax?`<div><span>Tax (${i.tax}%)</span><span>${money(T-sub(i))}</span></div>`:''}<div class="g"><span>${i.paid?'Paid':'Total due'}</span><span>${money(T)}</span></div></div>
-  ${i.notes?`<p class="muted">${esc(i.notes)}</p>`:''}<div class="thanks"><b>Fox Services Group Inc</b> · 347-530-4446<br>Thank you for your business! 🦊</div></div>
+  ${i.notes?`<div><span class="muted">Notes</span><br><span style="white-space:pre-wrap">${esc(i.notes)}</span></div>`:''}<div class="thanks"><b>Fox Services Group Inc</b> · 347-530-4446<br>Thank you for your business! 🦊</div></div>
   <div class="foot"><button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="togglePaid" data-id="${i.id}" data-reopen="1">${i.paid?'Mark unpaid':'Mark paid'}</button><button class="btn ghost" data-act="emailInv" data-id="${i.id}">✉ Email invoice</button><button class="btn ghost" data-act="print" data-id="${i.id}">🖨 Print</button><button class="btn" data-act="pdf" data-id="${i.id}">📄 Save / share PDF</button></div>`);
 }
 
@@ -325,7 +326,12 @@ async function buildPdf(i){
   const row=(a,b,big)=>{d.setFont('helvetica',big?'bold':'normal').setFontSize(big?14:10.5).setTextColor(43,38,34).text(a,380,y).text(b,R,y,{align:'right'});y+=big?20:16};
   row('Subtotal',money(sub(i)));if(+i.tax)row('Tax ('+i.tax+'%)',money(total(i)-sub(i)));
   d.setDrawColor(43,38,34).setLineWidth(1.2).line(380,y-8,R,y-8);y+=4;row(i.paid?'Paid':'Total due',money(total(i)),1);
-  if(i.notes){y+=10;d.setFont('helvetica','normal').setFontSize(10).setTextColor(122,111,101).text(d.splitTextToSize(i.notes,R-M),M,y)}
+  if(i.notes){
+    y+=14;if(y>680){d.addPage();y=60}
+    d.setFont('helvetica','bold').setFontSize(9).setTextColor(122,111,101).text('NOTES',M,y);y+=16;
+    d.setFont('helvetica','normal').setFontSize(10.5).setTextColor(43,38,34);
+    d.splitTextToSize(i.notes,R-M).forEach(l=>{if(y>715){d.addPage();y=60}d.text(l,M,y);y+=14});
+  }
   d.setFont('helvetica','normal').setFontSize(10).setTextColor(122,111,101).text('Fox Services Group Inc | 347-530-4446',306,750,{align:'center'}).text('Thank you for your business!',306,764,{align:'center'});
   return d;
 }
