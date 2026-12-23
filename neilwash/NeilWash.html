@@ -1,0 +1,238 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>Driveway wash</title>
+<meta name="claude:search" content="A 3D car washing game for phones. Soap, scrub and rinse a muddy sports coupe in a sunny driveway, and drag around it to reach every side.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f0a06f;font-family:Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#top,#bar{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:10px;pointer-events:none}
+#top{top:0;padding:18px 12px 0;color:#fff7ed;font-size:13px;font-weight:750;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 16px #251b29;text-align:center}
+#top:before{content:'SUNSET DETAILING  /  SOUTH BEACH';display:block;position:absolute;top:18px;left:18px;font-size:10px;letter-spacing:.22em;color:#fff8e8b8}
+#msg{margin-top:26px;background:#101b26c9;border:1px solid #fff8e855;border-radius:3px;padding:11px 20px;backdrop-filter:blur(14px);box-shadow:0 8px 35px #281b2b55}
+#bar{bottom:0;padding:0 10px calc(18px + env(safe-area-inset-bottom,0px));gap:8px}
+button{pointer-events:auto;border:1px solid #fce6cf80;border-radius:3px;background:#101b26df;color:#fff6e9;font:750 12px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:14px 18px;box-shadow:0 8px 25px #10182055;backdrop-filter:blur(12px)}
+button[aria-pressed=true]{background:#f3a06f;color:#171d27;border-color:#ffe1c6}
+</style></head><body>
+<div id="top"><span id="msg">Loading…</span></div>
+<div id="bar">
+<button data-t="soap" aria-pressed="true">Soap</button>
+<button data-t="scrub" aria-pressed="false">Sponge</button>
+<button data-t="rinse" aria-pressed="false">Rinse</button>
+<button id="again">Restart</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,msg=document.getElementById('msg');
+const R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+document.body.appendChild(R.domElement);
+const S=new T.Scene();S.background=new T.Color('#e99b78');S.fog=new T.Fog('#d18b78',24,58);
+const C=new T.PerspectiveCamera(36,1,.1,100);
+S.add(new T.HemisphereLight(0xeaf4ff,0x50565b,1.25));
+const sun=new T.DirectionalLight(0xffbd91,2.7);sun.position.set(-7,5,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-9;S.add(sun);
+const fill=new T.DirectionalLight(0x8bc7ef,1.05);fill.position.set(5,4,-6);S.add(fill);
+const rim=new T.DirectionalLight(0xff6e83,.8);rim.position.set(-4,3,-8);S.add(rim);
+const mat=(c,s=50,metal=0)=>new T.MeshPhongMaterial({color:c,shininess:s,specular:0x777777});
+const floor=new T.Mesh(new T.PlaneGeometry(200,200),mat('#626b72',28));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;S.add(floor);
+// Miami dusk environment: distant Art Deco blocks, palms and warm practical lights.
+const sceneryMat=c=>new T.MeshStandardMaterial({color:c,roughness:.92});
+const buildingColors=['#e9a17f','#d6b18c','#9b9aa4','#e8c5a0','#7d8795'];
+for(let i=0;i<13;i++){
+ const side=i%2===0?-1:1, z=-13+Math.floor(i/2)*4.4, h=3.2+(i%4)*1.15, w=2.2+(i%3)*.65;
+ const b=new T.Mesh(new T.BoxGeometry(w,h,2.8),sceneryMat(buildingColors[i%buildingColors.length]));
+ b.position.set(side*(11+(i%3)*1.4),h/2-0.05,z);S.add(b);
+ for(let y=.8;y<h-.35;y+=.72)for(let x=-w/2+.35;x<w/2-.2;x+=.62){
+  const win=new T.Mesh(new T.PlaneGeometry(.25,.32),new T.MeshBasicMaterial({color:(i+y*10+x*10)%3>1?'#ffd6a0':'#425b70'}));
+  win.position.set(b.position.x+x,y,z+1.406);S.add(win);
+ }
+}
+function palm(x,z,h=4.5){
+ const trunk=new T.Mesh(new T.CylinderGeometry(.12,.2,h,8),sceneryMat('#76533e'));trunk.position.set(x,h/2,z);trunk.rotation.z=-.08;trunk.castShadow=true;S.add(trunk);
+ const crown=new T.Group();crown.position.set(x,h,z);S.add(crown);
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;const leaf=new T.Mesh(new T.ConeGeometry(.17,h*.48,5),sceneryMat('#315d4c'));leaf.position.set(Math.cos(a)*.7,-.28+Math.sin(a)*.7,0);leaf.rotation.z=-Math.cos(a)*.9;leaf.rotation.x=Math.sin(a)*.45;crown.add(leaf);}
+}
+palm(-8,-5,5.3);palm(8,-8,5.8);palm(-9,5,4.7);palm(9,4,5.2);
+// Low stucco wall and warm driveway lamps frame the wash bay.
+for(const z of[-8,8]){const wall=new T.Mesh(new T.BoxGeometry(18,.65,.22),sceneryMat('#d5a18b'));wall.position.set(0,.32,z);S.add(wall);}
+for(const x of[-6.8,6.8]){const post=new T.Mesh(new T.CylinderGeometry(.07,.09,2.4,10),sceneryMat('#263541'));post.position.set(x,1.2,3.8);S.add(post);const glow=new T.PointLight(0xffb77f,1.1,7);glow.position.set(x,2.4,3.8);S.add(glow);const bulb=new T.Mesh(new T.SphereGeometry(.13,12,8),new T.MeshBasicMaterial({color:'#ffd3a1'}));bulb.position.copy(glow.position);S.add(bulb);}
+// Subtle concrete driveway joints
+const jointMat=new T.MeshBasicMaterial({color:'#626a6d'});
+for(let x=-12;x<=12;x+=4){const j=new T.Mesh(new T.BoxGeometry(.018,.006,24),jointMat);j.position.set(x,.002,0);S.add(j)}
+for(let z=-12;z<=12;z+=4){const j=new T.Mesh(new T.BoxGeometry(24,.006,.018),jointMat);j.position.set(0,.002,z);S.add(j)}
+const car=[];
+function add(m,x,y,z){m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;S.add(m);car.push(m);return m}
+// Sunset reflection map so the paint has something to mirror
+const sky=document.createElement('canvas');sky.width=4;sky.height=256;
+const sg=sky.getContext('2d'),gr=sg.createLinearGradient(0,0,0,256);
+[[0,'#4d6f9e'],[.35,'#f4b59a'],[.48,'#fff3dc'],[.52,'#3b3540'],[1,'#22252a']].forEach(s=>gr.addColorStop(...s));
+sg.fillStyle=gr;sg.fillRect(0,0,4,256);
+const envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(10,32,24),new T.MeshBasicMaterial({map:new T.CanvasTexture(sky),side:T.BackSide})));
+const env=new T.PMREMGenerator(R).fromScene(envS,.02).texture;
+const phys=o=>new T.MeshPhysicalMaterial(Object.assign({envMap:env},o));
+const paint=phys({color:'#aeb6bf',metalness:.7,roughness:.32,clearcoat:1,clearcoatRoughness:.06});
+const glass=phys({color:'#0d1a24',metalness:.5,roughness:.04,clearcoat:1,envMapIntensity:1.6});
+const chrome=phys({color:'#dfe3e6',metalness:1,roughness:.18});
+const trim=phys({color:'#0c0f12',roughness:.5,envMapIntensity:.4});
+const rubber=mat('#121315',10),lamp=phys({color:'#fff8e8',emissive:0x333022,roughness:.05,clearcoat:1});
+const red=phys({color:'#a3121f',emissive:0x3a0408,roughness:.15,clearcoat:1});
+// Smooth interpolation through station tables [x, ...values]
+function at(tab,x){
+ let i=0;while(i<tab.length-2&&x>tab[i+1][0])i++;
+ const p=k=>tab[Math.max(0,Math.min(tab.length-1,k))],a=p(i),b=p(i+1),t=(x-a[0])/(b[0]-a[0]);
+ return a.map((v,n)=>{const m0=(b[n]-p(i-1)[n])/2,m1=(p(i+2)[n]-v)/2,t2=t*t,t3=t2*t;
+  return (2*t3-3*t2+1)*v+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b[n]+(t3-t2)*m1});
+}
+// Loft cross-sections along the car. half(x) gives [z,y] points from bottom centre to top centre
+function loft(x0,x1,half,mats,pick){
+ const N=150,rows=[],pos=[],groups=mats.map(()=>[]);
+ for(let i=0;i<=N;i++){
+  const x=x0+(x1-x0)*i/N,h=half(x);
+  const c=new T.SplineCurve(h.map(q=>new T.Vector2(q[0],q[1]))).getPoints(32);
+  const ring=c.concat(c.slice(1,-1).reverse().map(v=>new T.Vector2(-v.x,v.y)));
+  rows.push(ring);ring.forEach(v=>pos.push(x,v.y,v.x));
+ }
+ const M=rows[0].length;
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){
+  const a=i*M+j,b=a+M,d=i*M+(j+1)%M,e=d+M;
+  groups[pick(x0+(x1-x0)*(i+.5)/N,Math.min(j,M-1-j))].push(a,b,d,b,e,d);
+ }
+ for(const [i,front] of[[0,false],[N,true]]){
+  const c=pos.length/3,r=rows[i];
+  pos.push(x0+(x1-x0)*i/N,(r[0].y+r[32].y)/2,0);
+  for(let j=0;j<M;j++){const a=i*M+j,d=i*M+(j+1)%M;groups[0].push(c,front?d:a,front?a:d)}
+ }
+ const g=new T.BufferGeometry(),idx=[];
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ groups.forEach((q,m)=>{g.addGroup(idx.length,q.length,m);for(const v of q)idx.push(v)});
+ g.setIndex(idx);g.computeVertexNormals();
+ return add(new T.Mesh(g,mats),0,0,0);
+}
+// x, half width, floor, shoulder height, centre height
+const BODY=[[-2.36,.70,.48,.70,.73],[-2.2,.90,.36,.87,.88],[-1.85,.99,.30,.98,.97],[-1.42,1.04,.28,1.02,.99],[-.9,.98,.27,.97,.98],[-.2,.93,.27,.95,.97],[.6,.94,.27,.93,.95],[1,.98,.28,.94,.90],[1.42,1.01,.29,.96,.85],[1.9,.95,.31,.84,.75],[2.2,.83,.34,.69,.64],[2.36,.60,.40,.55,.56]];
+const WX=1.42,WY=.40,AR=.47;
+const body=loft(-2.36,2.34,x=>{
+ let [,w,b,s,c]=at(BODY,x);
+ for(const q of[-WX,WX]){const d=Math.abs(x-q);if(d<AR)b=Math.max(b,Math.min(s-.07,WY+Math.sqrt(AR*AR-d*d)))}
+ const h=s-b;
+ return [[0,b],[w*.8,b],[w*.97,b+h*.08],[w,b+h*.4],[w*.98,b+h*.72],[w*.92,s-h*.08],[w*.76,s],[w*.42,c],[0,c]];
+},[paint],()=>0);
+// Cabin: x, half width, base, roof
+const CAB=[[-1.65,.66,.90,.98],[-1.15,.74,.90,1.31],[-.65,.74,.90,1.57],[-.1,.73,.90,1.66],[.3,.72,.89,1.61],[.65,.74,.86,1.35],[1.04,.74,.82,.93]];
+loft(-1.65,1.04,x=>{
+ const [,w,b,t]=at(CAB,x),h=t-b;
+ return [[0,b],[w,b],[w*.97,b+h*.25],[w*.82,b+h*.74],[w*.68,b+h*.93],[w*.4,t],[0,t]];
+},[paint,glass,trim],(x,j)=>{
+ const seg=Math.min(j,63-j)/32*6;
+ if(x<-1.12||(seg>=2.7&&seg<3.5)||seg<1.1)return 0;
+ if(seg>=4&&x>-.8&&x<.28)return 0;
+ return x>-.47&&x<-.39?2:1;
+});
+// Details are projected onto the body surface so nothing floats
+S.updateMatrixWorld();
+const probe=new T.Raycaster();
+function surf(x,y,z,dir){probe.set(new T.Vector3(x,y,z),dir);return probe.intersectObject(body)[0]}
+const DOWN=new T.Vector3(0,-1,0);
+function line(pts,side){
+ const v=pts.map(([x,y])=>{const h=surf(x,y,side*3,new T.Vector3(0,0,-side));return h&&h.point}).filter(Boolean);
+ add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v),60,.006,5),trim),0,0,0);
+}
+for(const s of[-1,1]){
+ line([[.78,.90],[.82,.62],[.72,.37],[.1,.36],[-.6,.36],[-.78,.55],[-.76,.80],[-.72,.91]],s);
+ const hh=surf(-.5,.76,s*3,new T.Vector3(0,0,-s)).point;
+ add(new T.Mesh(new T.BoxGeometry(.2,.028,.028),chrome),hh.x,hh.y,hh.z);
+ add(new T.Mesh(new T.BoxGeometry(1.75,.09,.08),trim),0,.30,s*.91);
+ const stem=add(new T.Mesh(new T.BoxGeometry(.09,.04,.22),trim),.72,1.0,s*.84);
+ const m=add(new T.Mesh(new T.SphereGeometry(1,24,16),paint),.72,1.06,s*.99);m.scale.set(.15,.08,.12);
+ // headlamps set into the wings
+ const h=surf(1.98,3,s*.62,DOWN),n=h.face.normal.clone();
+ for(const [r,m2,o] of[[1.18,chrome,0],[1,lamp,.012]]){
+  const l=add(new T.Mesh(new T.SphereGeometry(1,28,18),m2),0,0,0);
+  l.position.copy(h.point).addScaledVector(n,o-.01);l.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);
+  l.scale.set(.17*r,.035,.125*r);
+ }
+ const e=add(new T.Mesh(new T.CylinderGeometry(.085,.085,.18,24),chrome),-2.3,.40,s*.55);e.rotation.z=Math.PI/2;
+ add(new T.Mesh(new T.BoxGeometry(.06,.12,.34),trim),2.33,.47,s*.45);
+}
+add(new T.Mesh(new T.BoxGeometry(.05,.07,1.34),red),-2.37,.66,0);
+add(new T.Mesh(new T.BoxGeometry(.06,.14,.62),trim),2.335,.46,0);
+for(let i=0;i<7;i++){const z=-.3+i*.1,h=surf(-1.82,3,z,DOWN).point;add(new T.Mesh(new T.BoxGeometry(.28,.014,.035),trim),h.x,h.y+.004,z)}
+// Wheel wells, then wheels with rounded tyres, twin spokes, discs and calipers
+const tyreG=new T.LatheGeometry([[.29,-.14],[.36,-.15],[.395,-.11],[.40,0],[.395,.11],[.36,.15],[.29,.14]].map(p=>new T.Vector2(...p)),56);
+for(const x of[-WX,WX]){
+ add(new T.Mesh(new T.BoxGeometry(.92,.54,1.4),trim),x,.56,0);
+ for(const s of[-1,1]){
+  const z=s*.88,cyl=(r,d,m,o)=>{const q=add(new T.Mesh(new T.CylinderGeometry(r,r,d,48),m),x,WY,z+s*o);q.rotation.x=Math.PI/2;return q};
+  add(new T.Mesh(tyreG,rubber),x,WY,z).rotation.x=Math.PI/2;
+  cyl(.29,.2,trim,0);cyl(.23,.02,mat('#70777b',75),.105);
+  add(new T.Mesh(new T.BoxGeometry(.1,.2,.04),red),x+.17,WY,z+s*.12);
+  add(new T.Mesh(new T.TorusGeometry(.285,.022,12,56),chrome),x,WY,z+s*.14);
+  for(let k=0;k<5;k++)for(const off of[-.11,.11]){
+   const a=k*Math.PI*2/5+off,sp=add(new T.Mesh(new T.BoxGeometry(.028,.25,.03),chrome),x-Math.sin(a)*.155,WY+Math.cos(a)*.155,z+s*.145);sp.rotation.z=a;
+  }
+  cyl(.07,.06,chrome,.14);
+ }
+}
+// Soft contact shadow under the car
+const sc=document.createElement('canvas');sc.width=sc.height=128;
+const c2=sc.getContext('2d'),rg=c2.createRadialGradient(64,64,10,64,64,64);
+rg.addColorStop(0,'rgba(0,0,0,.75)');rg.addColorStop(1,'rgba(0,0,0,0)');c2.fillStyle=rg;c2.fillRect(0,0,128,128);
+const shade=new T.Mesh(new T.PlaneGeometry(6,3),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}));
+shade.rotation.x=-Math.PI/2;shade.position.y=.012;S.add(shade);
+
+S.updateMatrixWorld();
+const ray=new T.Raycaster(),ball=new T.SphereGeometry(1,8,6);
+const mud=mat('#6b4a2b',0),suds=mat('#ffffff',60),water=new T.MeshBasicMaterial({color:'#3aa0e0'});
+let dirt=[],drops=[],tool='soap',done=false;
+function reset(){
+ dirt.forEach(d=>{S.remove(d.m);if(d.f)S.remove(d.f)});dirt=[];done=false;
+ while(dirt.length<260){
+  const from=new T.Vector3((Math.random()-.5)*9,Math.random()*5+.5,(Math.random()-.5)*9);
+  const to=new T.Vector3((Math.random()-.5)*4,.4+Math.random(),(Math.random()-.5)*1.6);
+  ray.set(from,to.sub(from).normalize());
+  const h=ray.intersectObjects(car)[0];if(!h)continue;
+  const m=new T.Mesh(ball,mud);m.position.copy(h.point);
+  m.scale.setScalar(.05+Math.random()*.06);S.add(m);
+  dirt.push({m,p:h.point.clone(),f:null,mud:true});
+ }
+ show();
+}
+function show(){
+ const left=dirt.reduce((n,d)=>n+(d.mud?1:0)+(d.f?1:0),0);
+ const soaped=dirt.filter(d=>d.f||!d.mud).length;
+ const clean=Math.floor(100*(1-dirt.filter(d=>d.mud||d.f).length/dirt.length));
+ done=left===0;
+ msg.textContent=done?'Spotless. Nice work!':clean+'% clean'+(soaped?'':' · drag on the car to soap it');
+}
+function apply(p){
+ for(const d of dirt){
+  if(d.p.distanceTo(p)>.34)continue;
+  if(tool==='soap'&&d.mud&&!d.f){d.f=new T.Mesh(ball,suds);d.f.position.copy(d.p);d.f.scale.setScalar(.11+Math.random()*.05);S.add(d.f)}
+  if(tool==='scrub'&&d.mud&&d.f){d.mud=false;S.remove(d.m)}
+  if(tool==='rinse'&&d.f){S.remove(d.f);d.f=null}
+ }
+ if(tool==='rinse')for(let i=0;i<3;i++){
+  const m=new T.Mesh(ball,water);m.scale.setScalar(.035);
+  m.position.copy(p).add(new T.Vector3((Math.random()-.5)*.4,.3,(Math.random()-.5)*.4));S.add(m);drops.push(m);
+ }
+ show();
+}
+let ang=.7,dist=10.5,mode=null,lx=0;
+function hit(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);return ray.intersectObjects(car)[0]}
+const el=R.domElement;
+el.onpointerdown=e=>{if(!e.isPrimary)return;el.setPointerCapture(e.pointerId);lx=e.clientX;const h=hit(e);mode=h?'wash':'turn';if(h)apply(h.point)};
+el.onpointermove=e=>{if(!e.isPrimary||!mode)return;if(mode==='turn'){ang-=(e.clientX-lx)*.01;lx=e.clientX}else{const h=hit(e);if(h)apply(h.point)}};
+el.onpointerup=el.onpointercancel=()=>mode=null;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+ tool=b.dataset.t;document.querySelectorAll('[data-t]').forEach(o=>o.setAttribute('aria-pressed',o===b))});
+document.getElementById('again').onclick=reset;
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;dist=Math.max(9.5,8/C.aspect);C.updateProjectionMatrix()}
+onresize=size;size();reset();
+(function loop(){
+ requestAnimationFrame(loop);
+ C.position.set(Math.sin(ang)*dist,dist*.34,Math.cos(ang)*dist);C.lookAt(0,.78,0);
+ drops=drops.filter(d=>{d.position.y-=.05;if(d.position.y>0)return true;S.remove(d);return false});
+ R.render(S,C);
+})();
+</script></body></html>
